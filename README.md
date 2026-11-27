@@ -1,21 +1,15 @@
-# SmoothTube Browser Extension
+# SmoothTube Browser Extension 1.0.2
 
-This Chromium extension sends YouTube video, Short, and livestream links to the
-installed SmoothTube Windows app. Other YouTube pages continue to open normally.
-YouTube Music links (`music.youtube.com`) are never redirected.
+Open YouTube videos, Shorts and live streams in the installed SmoothTube Windows app. Manual mode is the default. Right-click a video link, or open the toolbar popup on a video page, then choose Open SmoothTube. A browser fallback is always available on the manual launch page. Automatic redirection is optional and requires granting HTTP/HTTPS website access; reload existing pages after enabling. Pausing it revokes that access. YouTube Music and ordinary non-video links remain in the browser. Modified clicks and links opening a new tab are left alone.
 
-## Install in Microsoft Edge
+## Local installation
 
-1. Install or deploy the packaged SmoothTube app once so Windows registers the
-   `smoothtube:` link protocol.
-2. Download and extract this repository using **Code → Download ZIP**.
-3. Open `edge://extensions`.
-4. Turn on **Developer mode**.
-5. Choose **Load unpacked** and select the extracted folder containing `manifest.json`.
-6. Open a YouTube video link and approve the browser's **Open SmoothTube** prompt.
+- Chromium (Chrome / Edge): use the root folder containing manifest.json (or extract the Chromium ZIP). Open chrome://extensions or edge://extensions, enable Developer mode, and select Load unpacked.
+- Firefox: use the generated firefox folder or extracted Firefox ZIP. In about:debugging#/runtime/this-firefox choose Load Temporary Add-on and select its manifest.json. Temporary add-ons disappear when Firefox restarts. Permanent distribution requires Mozilla signing.
+- Install SmoothTube from https://smoothtube.northwindlab.website/ first. Windows must register the smoothtube protocol. The extension sends only a validated video ID to the local application. Browser prompts are controlled by the browser and cannot be reliably detected or bypassed.
+- If the app is unavailable, use Continue in YouTube. Playlist and timestamp context are not supported by the current desktop activation handler.
+- The Firefox build uses a separate, stable Gecko ID and targets Firefox 140 or newer. No telemetry or remote code.
 
-Chrome uses the same steps at `chrome://extensions`.
+## Source and tests
 
-The toolbar button pauses or resumes link redirection. The extension asks for
-access to pages solely so it can recognize YouTube video links before the browser
-opens them; it does not collect or transmit browsing data.
+The root is the Chromium build. The Firefox manifest lives in firefox/; the other files there are byte-identical copies of the root runtime files. Run `node --test tests/*.test.cjs` to test URL and event logic. No runtime dependencies or compilation. See PRIVACY.md and RELEASE_NOTES.md.

@@ -1,64 +1,46 @@
-let smoothTubeEnabled = true;
-
-chrome.storage.local.get({ enabled: true }, result => {
-  smoothTubeEnabled = result.enabled;
-});
-
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "local" && changes.enabled) {
-    smoothTubeEnabled = changes.enabled.newValue;
-  }
-});
-
-function isYouTubeVideoUrl(rawUrl) {
-  try {
-    const url = new URL(rawUrl, location.href);
-    const host = url.hostname.toLowerCase();
-
-    if (host === "youtu.be" || host.endsWith(".youtu.be")) {
-      return url.pathname.split("/").filter(Boolean).length > 0;
+(() => {
+  "use strict";
+  if (globalThis.__smoothTubeAutoInitialized) return;
+  globalThis.__smoothTubeAutoInitialized = true;
+  const api = globalThis.browser || chrome;
+  let enabled = false, changed = false, fallbackHost = null;
+  api.storage.onChanged.addListener((changes,area)=>{
+    if(area==="local" && changes.autoEnabled) {
+      changed=true; enabled=changes.autoEnabled.newValue===true;
     }
-
-    if (host === "music.youtube.com" || host.endsWith(".music.youtube.com")) {
-      return false;
-    }
-
-    if (host !== "youtube.com" && !host.endsWith(".youtube.com")) {
-      return false;
-    }
-
-    if (url.pathname === "/watch") {
-      return Boolean(url.searchParams.get("v"));
-    }
-
-    return /^\/(shorts|live)\/[^/]+/i.test(url.pathname);
-  } catch {
-    return false;
-  }
-}
-
-function getLinkFromEvent(event) {
-  for (const item of event.composedPath()) {
-    if (item instanceof HTMLAnchorElement && item.href) {
-      return item.href;
-    }
-  }
-
-  return "";
-}
-
-document.addEventListener("click", event => {
-  if (!smoothTubeEnabled || event.defaultPrevented || event.button !== 0) {
-    return;
-  }
-
-  const youtubeUrl = getLinkFromEvent(event);
-
-  if (!isYouTubeVideoUrl(youtubeUrl)) {
-    return;
-  }
-
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  location.href = `smoothtube://open?url=${encodeURIComponent(youtubeUrl)}`;
-}, true);
+  });
+  void api.storage.local.get("autoEnabled").then(r=>{
+    if(!changed) enabled=r.autoEnabled===true;
+  }).catch(()=>{enabled=false;});
+  document.addEventListener("click",event=>{
+    if(!enabled || !event.isTrusted || event.defaultPrevented || event.button!==0 ||
+       event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+    const a=event.composedPath().find(x=>x instanceof HTMLAnchorElement);
+    if(!a || !a.href || a.hasAttribute("download") ||
+       (a.target && a.target.toLowerCase()!=="_self")) return;
+    const id=SmoothTubeLinks.parseVideo(a.href);
+    if(!id) return;
+    // A persistent on-page fallback is available if the browser declines external launch.
+    // Do not guess whether the native app opened; browsers expose no reliable result.
+    try {
+      if(fallbackHost) fallbackHost.remove();
+      const host=document.createElement("div"); fallbackHost=host;
+      host.style.cssText="position:fixed;right:16px;bottom:16px;z-index:2147483647";
+      const shadow=host.attachShadow({mode:"closed"});
+      const panel=document.createElement("div");
+      panel.style.cssText="background:#20242b;color:#fff;padding:14px;border-radius:8px;box-shadow:0 3px 18px #0008;font:14px system-ui;max-width:300px";
+      const note=document.createElement("p");
+      note.textContent="Opening SmoothTube. If it doesn't open, continue in YouTube.";
+      note.style.margin="0 0 10px";
+      const fallback=document.createElement("a");
+      fallback.href=a.href; fallback.textContent="Continue in YouTube";
+      fallback.style.cssText="color:#a6d0ff;text-decoration:underline;margin-right:12px";
+      fallback.addEventListener("click",()=>host.remove());
+      const close=document.createElement("button"); close.type="button";close.textContent="Dismiss";
+      close.addEventListener("click",()=>host.remove());
+      panel.append(note,fallback,close);shadow.append(panel);document.documentElement.append(host);
+      event.preventDefault();event.stopImmediatePropagation();
+      location.href=SmoothTubeLinks.appUrl(id);
+    } catch { /* If setup fails before preventDefault, normal navigation remains intact. */ }
+  },true);
+})();

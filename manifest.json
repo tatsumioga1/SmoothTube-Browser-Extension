@@ -1,26 +1,31 @@
 {
   "manifest_version": 3,
   "name": "Open YouTube in SmoothTube",
-  "description": "Opens YouTube videos and Shorts in the SmoothTube Windows app.",
-  "version": "1.0.1",
+  "description": "Open YouTube videos, Shorts and livestreams in the SmoothTube Windows app.",
+  "version": "1.0.2",
   "permissions": [
-    "storage"
+    "storage",
+    "contextMenus",
+    "activeTab",
+    "scripting"
   ],
-  "content_scripts": [
-    {
-      "matches": [
-        "https://*/*",
-        "http://*/*"
-      ],
-      "js": [
-        "link-handler.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": false
-    }
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
+  "background": {
+    "service_worker": "worker.js"
+  },
   "action": {
     "default_title": "Open YouTube in SmoothTube",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   }
 }
